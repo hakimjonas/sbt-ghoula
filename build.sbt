@@ -1,5 +1,5 @@
 ThisBuild / organization := "net.ghoula"
-ThisBuild / version := "0.1.0"
+ThisBuild / version := "0.1.1"
 ThisBuild / publishMavenStyle := true
 ThisBuild / publishTo :=
   Some("GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula")

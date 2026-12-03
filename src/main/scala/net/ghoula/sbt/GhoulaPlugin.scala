@@ -2,6 +2,7 @@ package net.ghoula.sbt
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 import sbt._
 import sbt.Keys._
@@ -21,6 +22,8 @@ object GhoulaPlugin extends AutoPlugin {
       settingKey[String]("sbt version required by ghoula builds.")
     val ghoulaJdkFloor =
       settingKey[String]("Lowest JDK version allowed in ghoula builds.")
+    val ghoulaScalacOptionsExtra =
+      settingKey[Seq[String]]("Compiler options appended after the shared ghoula base.")
     val ghoulaCheckVersions =
       taskKey[Unit]("Fail when sbt, Scala or the JDK does not match the ghoula constants.")
     val ghoulaConfigs =
@@ -35,10 +38,37 @@ object GhoulaPlugin extends AutoPlugin {
   override def buildSettings: Seq[Setting[?]] = Seq(
     ghoulaScalaVersion := "3.9.0",
     ghoulaSbtVersion := "2.1.2",
-    ghoulaJdkFloor := "25.0.5"
+    ghoulaJdkFloor := "25.0.5",
+    ghoulaScalacOptionsExtra := Seq.empty,
+    ThisBuild / scalacOptions ++= Seq(
+      "-deprecation",
+      "-feature",
+      "-Werror",
+      "-Wunused:all",
+      "-no-indent"
+    ),
+    ThisBuild / semanticdbEnabled := true,
+    ThisBuild / semanticdbVersion := scalafixSemanticdb.revision,
+    ThisBuild / javacOptions ++= Seq("--release", "25"),
+    ThisBuild / ghoulaConfigs := Def.uncached {
+      val base = (ThisBuild / baseDirectory).value
+      val out = base / "target" / "ghoula"
+      IO.createDirectory(out)
+      writeGeneratedConfig(
+        "ghoula/.scalafmt.conf",
+        base / "project" / "ghoula.scalafmt.conf",
+        out / ".scalafmt.conf"
+      )
+      writeGeneratedConfig(
+        "ghoula/.scalafix.conf",
+        base / "project" / "ghoula.scalafix.conf",
+        out / ".scalafix.conf"
+      )
+    }
   )
 
   override def projectSettings: Seq[Setting[?]] = Seq(
+    scalacOptions ++= ghoulaScalacOptionsExtra.value,
     ghoulaCheckVersions := {
       val expectedSbt = ghoulaSbtVersion.value
       val expectedScala = ghoulaScalaVersion.value
@@ -64,36 +94,21 @@ object GhoulaPlugin extends AutoPlugin {
           ("ghoula version check failed:" +: mismatches.map("  - " + _)).mkString("\n")
         )
     },
-    ghoulaConfigs := Def.uncached {
-      val base = (ThisBuild / baseDirectory).value
-      val out = base / "target" / "ghoula"
-      IO.createDirectory(out)
-      writeGeneratedConfig(
-        "ghoula/.scalafmt.conf",
-        base / "project" / "ghoula.scalafmt.conf",
-        out / ".scalafmt.conf"
-      )
-      writeGeneratedConfig(
-        "ghoula/.scalafix.conf",
-        base / "project" / "ghoula.scalafix.conf",
-        out / ".scalafix.conf"
-      )
-    },
     scalafmtConfig := {
-      ghoulaConfigs.value
+      (ThisBuild / ghoulaConfigs).value
       (ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafmt.conf"
     },
     scalafixConfig :=
       Some((ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafix.conf"),
-    scalafmtAll := scalafmtAll.dependsOn(ghoulaConfigs).value,
-    scalafmtCheckAll := scalafmtCheckAll.dependsOn(ghoulaConfigs).value,
-    Compile / scalafmtSbt := (Compile / scalafmtSbt).dependsOn(ghoulaConfigs).value,
+    scalafmtAll := scalafmtAll.dependsOn(ThisBuild / ghoulaConfigs).value,
+    scalafmtCheckAll := scalafmtCheckAll.dependsOn(ThisBuild / ghoulaConfigs).value,
+    Compile / scalafmtSbt := (Compile / scalafmtSbt).dependsOn(ThisBuild / ghoulaConfigs).value,
     Compile / scalafmtSbtCheck :=
-      (Compile / scalafmtSbtCheck).dependsOn(ghoulaConfigs).value,
-    Test / scalafmtSbt := (Test / scalafmtSbt).dependsOn(ghoulaConfigs).value,
+      (Compile / scalafmtSbtCheck).dependsOn(ThisBuild / ghoulaConfigs).value,
+    Test / scalafmtSbt := (Test / scalafmtSbt).dependsOn(ThisBuild / ghoulaConfigs).value,
     Test / scalafmtSbtCheck :=
-      (Test / scalafmtSbtCheck).dependsOn(ghoulaConfigs).value,
-    scalafixAll := scalafixAll.dependsOn(ghoulaConfigs).evaluated
+      (Test / scalafmtSbtCheck).dependsOn(ThisBuild / ghoulaConfigs).value,
+    scalafixAll := scalafixAll.dependsOn(ThisBuild / ghoulaConfigs).evaluated
   )
 
   override def globalSettings: Seq[Setting[?]] = Seq(
@@ -132,8 +147,20 @@ object GhoulaPlugin extends AutoPlugin {
       if (base.nonEmpty && overrideBytes.nonEmpty && base.last != '\n'.toByte)
         Array('\n'.toByte)
       else Array.emptyByteArray
-    Files.write(output.toPath, base ++ separator ++ overrideBytes)
-    ()
+    val directory = output.toPath.getParent
+    val temp = Files.createTempFile(directory, output.getName + ".", ".tmp")
+    try {
+      Files.write(temp, base ++ separator ++ overrideBytes)
+      Files.move(
+        temp,
+        output.toPath,
+        StandardCopyOption.ATOMIC_MOVE,
+        StandardCopyOption.REPLACE_EXISTING
+      )
+    } finally {
+      Files.deleteIfExists(temp)
+      ()
+    }
   }
 
   private def readResource(resource: String): Array[Byte] = {
