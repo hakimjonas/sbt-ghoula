@@ -17,7 +17,8 @@ lazy val ghoulaCredentials: Seq[Credentials] =
         )
       )
     case None =>
-      Seq(Credentials(Path.userHome / ".sbt" / "credentials"))
+      val file = Path.userHome / ".sbt" / "credentials"
+      if (file.isFile) Seq(Credentials(file)) else Seq.empty
   }
 
 lazy val root = (project in file("."))
