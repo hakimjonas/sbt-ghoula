@@ -18,6 +18,10 @@ ghoula version check failed:
   - Scala: expected 3.9.0, actual 3.8.3
 ```
 
+The plugin is built with sbt 2.1.2 and Scala 3.9.0. sbt 2.0.x ships Scala 3.8.x
+and cannot read the plugin's TASTy; the build fails before any task runs. Vaire,
+the only 2.0.10 consumer, is out of scope for 0.1.0.
+
 ## Add the plugin
 
 GitHub Packages hosts the plugin. Add the resolver and the plugin to
