@@ -30,15 +30,17 @@ GitHub Packages hosts the plugin. Add the resolver and the plugin to
 ```scala
 resolvers += "GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula"
 
-addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.1")
+addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.2")
 ```
 
-The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.1`.
+The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.2`.
 
 ## Credentials
 
 GitHub Packages requires a token with `read:packages` to consume the plugin and
-`write:packages` to publish it. A private repository also requires `repo`.
+`write:packages` to publish it. An unauthenticated GET of the published POM
+returns 401, so a public package still needs a token. A private repository also
+requires `repo`.
 
 For consumption, add credentials to `project/plugins.sbt`:
 
@@ -99,20 +101,40 @@ base.
 `ghoulaConfigs` is a build-level task at `ThisBuild / ghoulaConfigs`. It writes:
 
 - `target/ghoula/.scalafmt.conf`
-- `target/ghoula/.scalafix.conf`
+- `target/ghoula/.scalafix.conf` for main sources
+- `target/ghoula/.scalafix-test.conf` for Test sources
 
-Each file is written to a temporary file in `target/ghoula` and moved into place
-with an atomic move. The per-project scalafmt and scalafix tasks depend on
-`ThisBuild / ghoulaConfigs`.
+`ghoulaScalafixStrict` defaults to false. The main scalafix file is the strict
+base, then this relaxation block when the flag is false, then
+`project/ghoula.scalafix.conf` when it exists:
 
-Each file is the bundled base followed by the contents of an optional override:
+```
+DisableSyntax.noVars = false
+DisableSyntax.noThrows = false
+```
+
+The test scalafix file always contains the relaxation block, then the same
+override. An override is appended last, so it wins over the base and the
+relaxation.
+
+Set the flag to true in a repository that passes the strict rules:
+
+```scala
+ThisBuild / ghoulaScalafixStrict := true
+```
+
+Each file is written to a temporary file in `target/ghoula` and moved into
+place with an atomic move. The per-project scalafmt and scalafix tasks depend
+on `ThisBuild / ghoulaConfigs`.
+
+The scalafmt base and both scalafix bases are followed by the repository
+override files:
 
 - `project/ghoula.scalafmt.conf`
-- `project/ghoula.scalafix.conf`
+- `project/ghoula.scalafix.conf` (used by both scalafix files)
 
-The override is appended after the base. HOCON keeps the last value for a
-scalar and merges objects, so a repository can replace `maxColumn` or one
-`DisableSyntax` flag without copying the base.
+HOCON keeps the last value for a scalar and merges objects, so a repository can
+replace `maxColumn` or one `DisableSyntax` flag without copying the base.
 
 `scalafmtAll`, `scalafmtCheckAll`, `scalafmtSbt`, `scalafmtSbtCheck` and
 `scalafixAll` run `ghoulaConfigs` first. `clean; scalafmtCheckAll` in one
@@ -122,8 +144,11 @@ A root `.scalafmt.conf` or `.scalafix.conf` fails the build. Put overrides in
 the `project/ghoula.*` files instead. The build names the conflicting file and
 the generated replacement.
 
-## Provisional bundled configuration
+## Bundled configuration
 
-The bundled `ghoula/.scalafmt.conf` and `ghoula/.scalafix.conf` are byte-for-byte
-copies of the sarati configuration as of 2026-12-03. Their content is decided in
-a later increment. This release uses them to exercise the generation and wiring.
+The bundled `ghoula/.scalafix.conf` is the strict base: the eight rules shared
+by the seven repositories, every `DisableSyntax` flag set to true, and
+`OrganizeImports.groups = ["*", "re:(javax?|scala)\\.", "net.ghoula"]`.
+
+The bundled `ghoula/.scalafmt.conf` is a byte-for-byte copy of the sarati
+configuration as of 2026-12-03. Its content is decided in a later increment.

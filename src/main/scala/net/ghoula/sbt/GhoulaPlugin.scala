@@ -1,8 +1,11 @@
 package net.ghoula.sbt
 
 import java.io.File
+import java.nio.charset.StandardCharsets
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermissions
 
 import sbt._
 import sbt.Keys._
@@ -24,10 +27,12 @@ object GhoulaPlugin extends AutoPlugin {
       settingKey[String]("Lowest JDK version allowed in ghoula builds.")
     val ghoulaScalacOptionsExtra =
       settingKey[Seq[String]]("Compiler options appended after the shared ghoula base.")
+    val ghoulaScalafixStrict =
+      settingKey[Boolean]("Use the strict scalafix options for main sources.")
     val ghoulaCheckVersions =
       taskKey[Unit]("Fail when sbt, Scala or the JDK does not match the ghoula constants.")
     val ghoulaConfigs =
-      taskKey[Unit]("Write target/ghoula/.scalafmt.conf and target/ghoula/.scalafix.conf.")
+      taskKey[Unit]("Write the target/ghoula scalafmt and scalafix configuration files.")
   }
 
   import autoImport._
@@ -40,6 +45,7 @@ object GhoulaPlugin extends AutoPlugin {
     ghoulaSbtVersion := "2.1.2",
     ghoulaJdkFloor := "25.0.5",
     ghoulaScalacOptionsExtra := Seq.empty,
+    ghoulaScalafixStrict := false,
     ThisBuild / scalacOptions ++= Seq(
       "-deprecation",
       "-feature",
@@ -53,16 +59,26 @@ object GhoulaPlugin extends AutoPlugin {
     ThisBuild / ghoulaConfigs := Def.uncached {
       val base = (ThisBuild / baseDirectory).value
       val out = base / "target" / "ghoula"
+      val scalafixOverride = base / "project" / "ghoula.scalafix.conf"
+      val strict = ghoulaScalafixStrict.value
       IO.createDirectory(out)
       writeGeneratedConfig(
         "ghoula/.scalafmt.conf",
+        "",
         base / "project" / "ghoula.scalafmt.conf",
         out / ".scalafmt.conf"
       )
       writeGeneratedConfig(
         "ghoula/.scalafix.conf",
-        base / "project" / "ghoula.scalafix.conf",
+        if (strict) "" else relaxation,
+        scalafixOverride,
         out / ".scalafix.conf"
+      )
+      writeGeneratedConfig(
+        "ghoula/.scalafix.conf",
+        relaxation,
+        scalafixOverride,
+        out / ".scalafix-test.conf"
       )
     }
   )
@@ -100,6 +116,8 @@ object GhoulaPlugin extends AutoPlugin {
     },
     scalafixConfig :=
       Some((ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafix.conf"),
+    Test / scalafixConfig :=
+      Some((ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafix-test.conf"),
     scalafmtAll := scalafmtAll.dependsOn(ThisBuild / ghoulaConfigs).value,
     scalafmtCheckAll := scalafmtCheckAll.dependsOn(ThisBuild / ghoulaConfigs).value,
     Compile / scalafmtSbt := (Compile / scalafmtSbt).dependsOn(ThisBuild / ghoulaConfigs).value,
@@ -135,33 +153,58 @@ object GhoulaPlugin extends AutoPlugin {
   private def jdkBelowFloor(actual: String, floor: String): Boolean =
     java.lang.Runtime.Version.parse(actual).compareTo(java.lang.Runtime.Version.parse(floor)) < 0
 
+  private val relaxation =
+    "DisableSyntax.noVars = false\nDisableSyntax.noThrows = false"
+
   private def writeGeneratedConfig(
       resource: String,
+      middle: String,
       overrideFile: File,
       output: File
   ): Unit = {
     val base = readResource(resource)
+    val middleBytes = middle.getBytes(StandardCharsets.UTF_8)
     val overrideBytes =
       if (overrideFile.isFile) Files.readAllBytes(overrideFile.toPath) else Array.emptyByteArray
-    val separator =
-      if (base.nonEmpty && overrideBytes.nonEmpty && base.last != '\n'.toByte)
-        Array('\n'.toByte)
-      else Array.emptyByteArray
+    val content = joinSegments(Seq(base, middleBytes, overrideBytes))
     val directory = output.toPath.getParent
     val temp = Files.createTempFile(directory, output.getName + ".", ".tmp")
     try {
-      Files.write(temp, base ++ separator ++ overrideBytes)
-      Files.move(
-        temp,
-        output.toPath,
-        StandardCopyOption.ATOMIC_MOVE,
-        StandardCopyOption.REPLACE_EXISTING
-      )
+      Files.write(temp, content)
+      try
+        Files.move(
+          temp,
+          output.toPath,
+          StandardCopyOption.ATOMIC_MOVE,
+          StandardCopyOption.REPLACE_EXISTING
+        )
+      catch {
+        case _: AtomicMoveNotSupportedException =>
+          Files.move(temp, output.toPath, StandardCopyOption.REPLACE_EXISTING)
+      }
+      try
+        Files.setPosixFilePermissions(
+          output.toPath,
+          PosixFilePermissions.fromString("rw-r--r--")
+        )
+      catch {
+        case _: UnsupportedOperationException => ()
+      }
+      ()
     } finally {
       Files.deleteIfExists(temp)
       ()
     }
   }
+
+  private def joinSegments(segments: Seq[Array[Byte]]): Array[Byte] =
+    segments
+      .filter(_.nonEmpty)
+      .reduceOption { (left, right) =>
+        if (left.last == '\n'.toByte) left ++ right
+        else left ++ Array('\n'.toByte) ++ right
+      }
+      .getOrElse(Array.emptyByteArray)
 
   private def readResource(resource: String): Array[Byte] = {
     val stream = getClass.getClassLoader.getResourceAsStream(resource)
