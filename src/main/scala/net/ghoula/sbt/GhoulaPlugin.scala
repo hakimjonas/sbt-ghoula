@@ -65,8 +65,8 @@ object GhoulaPlugin extends AutoPlugin {
         )
     },
     ghoulaConfigs := Def.uncached {
-      val base = baseDirectory.value
-      val out = target.value / "ghoula"
+      val base = (ThisBuild / baseDirectory).value
+      val out = base / "target" / "ghoula"
       IO.createDirectory(out)
       writeGeneratedConfig(
         "ghoula/.scalafmt.conf",
@@ -81,9 +81,10 @@ object GhoulaPlugin extends AutoPlugin {
     },
     scalafmtConfig := {
       ghoulaConfigs.value
-      target.value / "ghoula" / ".scalafmt.conf"
+      (ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafmt.conf"
     },
-    scalafixConfig := Some(target.value / "ghoula" / ".scalafix.conf"),
+    scalafixConfig :=
+      Some((ThisBuild / baseDirectory).value / "target" / "ghoula" / ".scalafix.conf"),
     scalafmtAll := scalafmtAll.dependsOn(ghoulaConfigs).value,
     scalafmtCheckAll := scalafmtCheckAll.dependsOn(ghoulaConfigs).value,
     Compile / scalafmtSbt := (Compile / scalafmtSbt).dependsOn(ghoulaConfigs).value,
