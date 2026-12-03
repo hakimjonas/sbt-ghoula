@@ -1,5 +1,24 @@
 ThisBuild / organization := "net.ghoula"
 ThisBuild / version := "0.1.0"
+ThisBuild / publishMavenStyle := true
+ThisBuild / publishTo :=
+  Some("GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula")
+ThisBuild / credentials ++= ghoulaCredentials
+
+lazy val ghoulaCredentials: Seq[Credentials] =
+  sys.env.get("GITHUB_TOKEN") match {
+    case Some(token) =>
+      Seq(
+        Credentials(
+          "GitHub Package Registry",
+          "maven.pkg.github.com",
+          "hakimjonas",
+          token
+        )
+      )
+    case None =>
+      Seq(Credentials(Path.userHome / ".sbt" / "credentials"))
+  }
 
 lazy val root = (project in file("."))
   .settings(
