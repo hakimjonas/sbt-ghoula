@@ -86,8 +86,12 @@ object GhoulaPlugin extends AutoPlugin {
     scalafixConfig := Some(target.value / "ghoula" / ".scalafix.conf"),
     scalafmtAll := scalafmtAll.dependsOn(ghoulaConfigs).value,
     scalafmtCheckAll := scalafmtCheckAll.dependsOn(ghoulaConfigs).value,
-    scalafmtSbt := scalafmtSbt.dependsOn(ghoulaConfigs).value,
-    scalafmtSbtCheck := scalafmtSbtCheck.dependsOn(ghoulaConfigs).value,
+    Compile / scalafmtSbt := (Compile / scalafmtSbt).dependsOn(ghoulaConfigs).value,
+    Compile / scalafmtSbtCheck :=
+      (Compile / scalafmtSbtCheck).dependsOn(ghoulaConfigs).value,
+    Test / scalafmtSbt := (Test / scalafmtSbt).dependsOn(ghoulaConfigs).value,
+    Test / scalafmtSbtCheck :=
+      (Test / scalafmtSbtCheck).dependsOn(ghoulaConfigs).value,
     scalafixAll := scalafixAll.dependsOn(ghoulaConfigs).evaluated
   )
 
