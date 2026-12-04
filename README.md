@@ -30,10 +30,24 @@ GitHub Packages hosts the plugin. Add the resolver and the plugin to
 ```scala
 resolvers += "GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula"
 
-addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.2")
+addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.3")
 ```
 
-The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.2`.
+The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.3`.
+
+## Bundled plugin dependencies
+
+The plugin depends on six sbt plugins. Consumers keep `.enablePlugins(...)` and
+their own settings; the plugin supplies the plugin versions.
+
+| plugin | version |
+| --- | --- |
+| `org.scalameta:sbt-scalafmt` | 2.6.2 |
+| `ch.epfl.scala:sbt-scalafix` | 0.14.10 |
+| `org.scalameta:sbt-mdoc` | 2.10.0 |
+| `com.typesafe:sbt-mima-plugin` | 1.2.1 |
+| `com.github.sbt:sbt-jmh` | 0.4.9 |
+| `org.scoverage:sbt-scoverage` | 2.4.4 |
 
 ## Credentials
 

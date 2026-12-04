@@ -1,5 +1,5 @@
 ThisBuild / organization := "net.ghoula"
-ThisBuild / version := "0.1.2"
+ThisBuild / version := "0.1.3"
 ThisBuild / publishMavenStyle := true
 ThisBuild / publishTo :=
   Some("GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula")
@@ -33,6 +33,26 @@ lazy val root = (project in file("."))
       ),
       Defaults.sbtPluginExtra(
         "ch.epfl.scala" % "sbt-scalafix" % "0.14.10",
+        (sbtBinaryVersion).value,
+        (scalaBinaryVersion).value
+      ),
+      Defaults.sbtPluginExtra(
+        "org.scalameta" % "sbt-mdoc" % "2.10.0",
+        (sbtBinaryVersion).value,
+        (scalaBinaryVersion).value
+      ),
+      Defaults.sbtPluginExtra(
+        "com.typesafe" % "sbt-mima-plugin" % "1.2.1",
+        (sbtBinaryVersion).value,
+        (scalaBinaryVersion).value
+      ),
+      Defaults.sbtPluginExtra(
+        "com.github.sbt" % "sbt-jmh" % "0.4.9",
+        (sbtBinaryVersion).value,
+        (scalaBinaryVersion).value
+      ),
+      Defaults.sbtPluginExtra(
+        "org.scoverage" % "sbt-scoverage" % "2.4.4",
         (sbtBinaryVersion).value,
         (scalaBinaryVersion).value
       )
