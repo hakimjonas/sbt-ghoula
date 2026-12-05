@@ -1,5 +1,6 @@
 ThisBuild / organization := "net.ghoula"
-ThisBuild / version := "0.1.3"
+ThisBuild / version := "0.1.4"
+ThisBuild / versionScheme := Some("early-semver")
 ThisBuild / publishMavenStyle := true
 ThisBuild / publishTo :=
   Some("GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula")

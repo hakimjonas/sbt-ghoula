@@ -6,7 +6,7 @@ configuration from a bundled base plus a per-repository override.
 
 ## Versions
 
-The plugin requires sbt 2.1.2, Scala 3.9.0 and JDK 25.0.5 or newer. The consumer
+The plugin requires sbt 2.1.2, Scala 3.9.0 and JDK 25.0.5.1 or newer. The consumer
 keeps `scalaVersion` in `build.sbt` and `sbt.version` in
 `project/build.properties`. `ghoulaCheckVersions` compares both values and
 `java.lang.Runtime.version()` against the plugin constants and fails the build
@@ -30,10 +30,10 @@ GitHub Packages hosts the plugin. Add the resolver and the plugin to
 ```scala
 resolvers += "GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula"
 
-addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.3")
+addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.4")
 ```
 
-The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.3`.
+The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.4`.
 
 ## Bundled plugin dependencies
 
