@@ -43,7 +43,7 @@ object GhoulaPlugin extends AutoPlugin {
   override def buildSettings: Seq[Setting[?]] = Seq(
     ghoulaScalaVersion := "3.9.0",
     ghoulaSbtVersion := "2.1.2",
-    ghoulaJdkFloor := "25.0.5",
+    ghoulaJdkFloor := "25.0.5.1",
     ghoulaScalacOptionsExtra := Seq.empty,
     ghoulaScalafixStrict := false,
     ThisBuild / scalacOptions ++= Seq(
