@@ -24,16 +24,14 @@ the only 2.0.10 consumer, is out of scope for this increment.
 
 ## Add the plugin
 
-GitHub Packages hosts the plugin. Add the resolver and the plugin to
-`project/plugins.sbt`:
+Maven Central hosts the plugin. Add it to `project/plugins.sbt`; no resolver or
+credentials are required:
 
 ```scala
-resolvers += "GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula"
-
-addSbtPlugin("net.ghoula" % "sbt-ghoula" % "0.1.4")
+addSbtPlugin("org.ardaproject" % "sbt-ghoula" % "0.1.5")
 ```
 
-The artifact is `net.ghoula:sbt-ghoula_sbt2_3:0.1.4`.
+The artifact is `org.ardaproject:sbt-ghoula_sbt2_3:0.1.5`.
 
 ## Bundled plugin dependencies
 
@@ -49,25 +47,13 @@ their own settings; the plugin supplies the plugin versions.
 | `com.github.sbt:sbt-jmh` | 0.4.9 |
 | `org.scoverage:sbt-scoverage` | 2.4.4 |
 
-## Credentials
+## Publication
 
-GitHub Packages requires a token with `read:packages` to consume the plugin and
-`write:packages` to publish it. An unauthenticated GET of the published POM
-returns 401, so a public package still needs a token. A private repository also
-requires `repo`.
-
-For consumption, add credentials to `project/plugins.sbt`:
-
-```scala
-credentials += Credentials(
-  "GitHub Package Registry",
-  "maven.pkg.github.com",
-  sys.env.getOrElse("GITHUB_USER", "hakimjonas"),
-  sys.env("GITHUB_TOKEN")
-)
-```
-
-Do not commit the token.
+Releases are published to Maven Central by the `release.yml` workflow when a
+`v*` tag is pushed. The workflow imports the PGP signing key and publishes with
+`publishSigned` and `sonaRelease` using the repository's `PGP_SECRET`,
+`PGP_PASSPHRASE`, `SONATYPE_USERNAME`, and `SONATYPE_PASSWORD` secrets. Earlier
+`net.ghoula:sbt-ghoula` builds on GitHub Packages are historical only.
 
 ## Compiler settings
 

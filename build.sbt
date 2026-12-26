@@ -1,26 +1,31 @@
-ThisBuild / organization := "net.ghoula"
-ThisBuild / version := "0.1.4"
+ThisBuild / organization := "org.ardaproject"
+ThisBuild / organizationName := "Arda Project"
+ThisBuild / version := "0.1.5"
 ThisBuild / versionScheme := Some("early-semver")
-ThisBuild / publishMavenStyle := true
-ThisBuild / publishTo :=
-  Some("GitHub Packages" at "https://maven.pkg.github.com/hakimjonas/sbt-ghoula")
-ThisBuild / credentials ++= ghoulaCredentials
 
-lazy val ghoulaCredentials: Seq[Credentials] =
-  sys.env.get("GITHUB_TOKEN") match {
-    case Some(token) =>
-      Seq(
-        Credentials(
-          "GitHub Package Registry",
-          "maven.pkg.github.com",
-          "hakimjonas",
-          token
-        )
-      )
-    case None =>
-      val file = Path.userHome / ".sbt" / "credentials"
-      if (file.isFile) Seq(Credentials(file)) else Seq.empty
-  }
+// ===== Publishing Settings =====
+//
+// Maven Central (Central Portal) is the single publication target. Releases are staged locally
+// and uploaded with `sonaRelease` (sbt 2.x built-in Central Portal support); artifacts are signed
+// by sbt-pgp (`publishSigned`). Credentials are read automatically from SONATYPE_USERNAME /
+// SONATYPE_PASSWORD.
+ThisBuild / publishTo := {
+  val centralSnapshots = "https://central.sonatype.com/repository/maven-snapshots/"
+  if (isSnapshot.value) Some("central-snapshots" at centralSnapshots)
+  else localStaging.value
+}
+ThisBuild / publishMavenStyle := true
+ThisBuild / pomIncludeRepository := { _ => false }
+
+ThisBuild / licenses := Seq("LGPL-3.0-or-later" -> uri("https://www.gnu.org/licenses/lgpl-3.0.txt"))
+ThisBuild / homepage := Some(uri("https://ardaproject.org"))
+ThisBuild / description := "sbt 2 plugin for ghoula builds: pins toolchain versions, supplies shared compiler settings, and generates scalafmt and scalafix configuration."
+ThisBuild / developers := List(
+  Developer("hakimjonas", "Hakim Jonas Ghoula", "hakim@ghoula.net", uri("https://github.com/hakimjonas"))
+)
+ThisBuild / scmInfo := Some(
+  ScmInfo(uri("https://github.com/hakimjonas/sbt-ghoula"), "scm:git@github.com:hakimjonas/sbt-ghoula.git")
+)
 
 lazy val root = (project in file("."))
   .settings(
